@@ -1,0 +1,50 @@
+[
+    {
+        "question": "Why is my VPN not connecting?",
+        "expected_sources": [
+            "vpn_connection_troubleshooting.md"
+        ]
+    },
+    {
+        "question": "How can I troubleshoot DNS resolution failures?",
+        "expected_sources": [
+            "dns_name_resolution_troubleshooting.md"
+        ]
+    },
+    {
+        "question": "Why am I not getting an IP address?",
+        "expected_sources": [
+            "dhcp_ip_address_troubleshooting.md"
+        ]
+    },
+    {
+        "question": "Why is Windows domain authentication failing?",
+        "expected_sources": [
+            "windows_domain_authentication_troubleshooting.md"
+        ]
+    },
+    {
+        "question": "My VPN connects but internal applications are unreachable",
+        "expected_sources": ["vpn_connection_troubleshooting.md"]
+    },
+    {
+        "question": "The DNS lookup returns a server failure",
+        "expected_sources": ["dns_name_resolution_troubleshooting.md"]
+    },
+    {
+        "question": "My computer received an automatic private IP address",
+        "expected_sources": ["dhcp_ip_address_troubleshooting.md"]
+    },
+    {
+        "question": "I cannot log in to my company domain account",
+        "expected_sources": ["windows_domain_authentication_troubleshooting.md"]
+    },
+    {
+        "question": "My network connection is not working",
+        "expected_sources": [
+            "vpn_connection_troubleshooting.md",
+            "dns_name_resolution_troubleshooting.md",
+            "dhcp_ip_address_troubleshooting.md"
+        ]
+    }
+]

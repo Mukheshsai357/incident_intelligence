@@ -2,26 +2,75 @@ from rag.embedding import generate_embedding
 from sqlalchemy.orm import Session
 from pathlib import Path
 from sqlalchemy import text
+import re
 
 from backend.database import SessionLocal,IncidentChunk
 
 
 KNOWLEDGE_BASE=Path("data/knowledge_base")
 
-def split_into_chunks(text,chunk_size=180,overlap=30):
-    words=text.split()
+import re
 
-    chunks=[]
-    start=0
-    while start<len(words):
-        end=start+chunk_size
 
-        chunk=" ".join(words[start:end])
-        chunks.append(chunk)
+def split_into_chunks(text, chunk_size=180, overlap=30):
 
-        start+=chunk_size-overlap
+    sections = re.split(r"(?m)^## ", text)
+
+    chunks = []
+
+    for section in sections:
+
+        lines = section.strip().splitlines()
+
+        if not lines:
+            continue
+
+        section_title = lines[0].strip()
+
+        if section_title.lower() == "metadata":
+            continue
+
+        section_content = "\n".join(lines[1:]).strip()
+
+        if not section_content:
+            continue
+
+        content = f"{section_title}\n{section_content}"
+
+        chunks.append({
+            "content": content,
+            "section": section_title
+        })
+
     return chunks
 
+def extract_document_data(content:str):
+
+    category_pattern=r"(?m)^Category:\s*(.*?)\s*\|\s*Subcategory:\s*(.*?)\s*$"
+    keywords_pattern=r"(?m)^Keywords:\s*(.*?)\s*$"
+
+    category_match=re.search(category_pattern,content)
+    keywords_match=re.search(keywords_pattern,content)
+
+    if not category_match or not keywords_match:
+        raise ValueError("Document metadata is mmissing or invalid")
+
+    category=category_match.group(1).strip()
+    subcategory=category_match.group(2).strip()
+
+    keywords=[
+        keyword.strip()
+        for keyword in keywords_match.group(1).split(",")
+    ]
+
+    return {
+        "category":category,
+        "subcategory":subcategory,
+        "keywords":keywords
+    }
+
+
+    
 def ingest_documents():
     db=SessionLocal()
     try:
@@ -31,16 +80,20 @@ def ingest_documents():
             # Remove previously stored chunks from this document
 
             db.execute(
-                text("""
-                    DELETE from incident_chunks
-                    where metadata ->> 'source'=CAST(:source AS TEXT)
-                """).bindparams(source=file_path.name)
-            ) 
+                        text("""
+                            DELETE FROM incident_chunks
+                            WHERE metadata ->> 'source' = :source
+                        """),
+                        {"source": file_path.name}
+                    )
 
             content=file_path.read_text(encoding="utf-8")
+            document_metadata = extract_document_data(content)
             chunks=split_into_chunks(content)
 
-            for index,chunk_text in enumerate(chunks):
+            for index,chunk_data in enumerate(chunks):
+
+                chunk_text=chunk_data["content"]
                 embedding = generate_embedding(chunk_text)
 
                 chunk=IncidentChunk(
@@ -48,7 +101,9 @@ def ingest_documents():
                     embedding=embedding,
                     chunk_metadata={
                         "source":file_path.name,
-                        "chunk_index":index
+                        "section":chunk_data["section"],
+                        "chunk_index":index,
+                        **document_metadata
                     }
                 )
 
@@ -83,6 +138,8 @@ def store_chunk(content:str,metadata:dict):
         raise
     finally:
         db.close()
+
+
 
 
 
